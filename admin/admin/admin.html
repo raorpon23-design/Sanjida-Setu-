@@ -1,1 +1,209 @@
 
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Sanjida Setu Fashion | Admin</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+
+header{background:#1b1b1b;padding:20px;border-bottom:1px solid #b99b5b}
+
+h2{color:#d4b97a;margin:0}
+
+main{padding:18px;max-width:1000px;margin:auto}
+
+.card{background:#202020;border:1px solid #444;border-radius:12px;padding:18px;margin:15px 0}
+
+input,select{width:100%;padding:13px;margin:8px 0;background:#303030;color:white;border:1px solid #777;border-radius:7px}
+
+button{background:#d4b97a;color:#111;padding:12px 18px;border:0;border-radius:7px;font-weight:bold}
+
+.order{border-bottom:1px solid #555;padding:15px 0}
+
+small{color:#ccc}
+
+#dashboard{display:none}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h2>SANJIDA SETU FASHION</h2>
+
+<small>ADMIN MANAGEMENT PANEL</small>
+
+</header>
+
+<main>
+
+<div class="card" id="login">
+
+<h3>Admin Login</h3>
+
+<input id="email" type="email" placeholder="Admin Email">
+
+<input id="password" type="password" placeholder="Password">
+
+<button id="loginBtn">Login</button>
+
+<p id="message"></p>
+
+</div>
+
+<div id="dashboard">
+
+<div class="card">
+
+<h3>Order Management</h3>
+
+<p id="count">Loading orders...</p>
+
+<div id="orders"></div>
+
+</div>
+
+</div>
+
+</main>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+import { getFirestore, collection, getDocs, doc, updateDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyBsPSVPlBVTt4pcXhsXEJG3w6n6K9cpDEY",
+
+authDomain: "sanjida-setu-fashion.firebaseapp.com",
+
+projectId: "sanjida-setu-fashion",
+
+storageBucket: "sanjida-setu-fashion.firebasestorage.app",
+
+messagingSenderId: "153535861009",
+
+appId: "1:153535861009:web:dcb5a00b9469d2a3cafcb0",
+
+measurementId: "G-JTL78Z4890"
+
+};
+
+const app=initializeApp(firebaseConfig);
+
+const auth=getAuth(app);
+
+const db=getFirestore(app);
+
+document.getElementById("loginBtn").onclick=async()=>{
+
+try{
+
+await signInWithEmailAndPassword(auth,email.value.trim(),password.value);
+
+message.textContent="Login successful";
+
+}catch(e){message.textContent=e.message;}
+
+};
+
+onAuthStateChanged(auth,user=>{
+
+login.style.display=user?"none":"block";
+
+dashboard.style.display=user?"block":"none";
+
+if(user)loadOrders();
+
+});
+
+async function loadOrders(){
+
+try{
+
+const snap=await getDocs(collection(db,"orders"));
+
+count.textContent="Total Orders: "+snap.size;
+
+orders.innerHTML="";
+
+snap.forEach(d=>{
+
+const o=d.data();
+
+const item=document.createElement("div");
+
+item.className="order";
+
+const title=document.createElement("b");
+
+title.textContent="Order ID: "+d.id;
+
+const details=document.createElement("p");
+
+details.textContent="Customer: "+(o.name||"Not added")+" | Phone: "+(o.phone||"Not added")+" | Total: "+(o.total||0)+" BDT";
+
+const select=document.createElement("select");
+
+["Pending","Processing","Confirmed","Shipped","Delivered","Cancelled"].forEach(s=>{
+
+const option=document.createElement("option");
+
+option.value=s;option.textContent=s;
+
+select.appendChild(option);
+
+});
+
+select.value=o.status||"Pending";
+
+const save=document.createElement("button");
+
+save.textContent="Update Status";
+
+save.onclick=async()=>{
+
+try{
+
+await updateDoc(doc(db,"orders",d.id),{status:select.value});
+
+alert("Status updated");
+
+}catch(e){alert(e.message);}
+
+};
+
+item.append(title,details,select,save);
+
+orders.appendChild(item);
+
+});
+
+}catch(e){count.textContent="Error: "+e.message;}
+
+}
+
+</script>
+
+</body>
+
+</html>
